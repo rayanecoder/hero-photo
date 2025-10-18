@@ -22,6 +22,8 @@ export const insertUserSchema = createInsertSchema(users).pick({
 
 export const insertWaitlistEntrySchema = createInsertSchema(waitlistEntries).pick({
   email: true,
+}).extend({
+  email: z.string().email("Email inválido").trim().min(1, "Email é obrigatório"),
 });
 
 export type InsertUser = z.infer<typeof insertUserSchema>;

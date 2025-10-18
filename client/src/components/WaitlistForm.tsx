@@ -12,10 +12,7 @@ export default function WaitlistForm() {
 
   const addToWaitlistMutation = useMutation({
     mutationFn: async (email: string) => {
-      return apiRequest("/api/waitlist", {
-        method: "POST",
-        body: JSON.stringify({ email }),
-      });
+      return apiRequest("POST", "/api/waitlist", { email });
     },
     onSuccess: () => {
       toast({
