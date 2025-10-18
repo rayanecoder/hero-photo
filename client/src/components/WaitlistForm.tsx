@@ -2,12 +2,40 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
+import { useMutation } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
 import { Sparkles } from "lucide-react";
 
 export default function WaitlistForm() {
   const [email, setEmail] = useState("");
-  const [isSubmitting, setIsSubmitting] = useState(false);
   const { toast } = useToast();
+
+  const addToWaitlistMutation = useMutation({
+    mutationFn: async (email: string) => {
+      return apiRequest("/api/waitlist", {
+        method: "POST",
+        body: JSON.stringify({ email }),
+      });
+    },
+    onSuccess: () => {
+      toast({
+        title: "Bem-vindo à lista!",
+        description: "Você será notificado quando lançarmos. Prepare-se para sua transformação heroica!",
+      });
+      setEmail("");
+    },
+    onError: (error: Error) => {
+      const errorMessage = error.message.includes("already registered") 
+        ? "Este email já está cadastrado na lista de espera."
+        : "Ocorreu um erro. Tente novamente.";
+      
+      toast({
+        title: "Erro",
+        description: errorMessage,
+        variant: "destructive",
+      });
+    },
+  });
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -21,18 +49,7 @@ export default function WaitlistForm() {
       return;
     }
 
-    setIsSubmitting(true);
-    console.log('Waitlist submission:', email);
-    
-    // TODO: Remove mock functionality - integrate with real API
-    setTimeout(() => {
-      toast({
-        title: "Bem-vindo à lista!",
-        description: "Você será notificado quando lançarmos. Prepare-se para sua transformação heroica!",
-      });
-      setEmail("");
-      setIsSubmitting(false);
-    }, 1000);
+    addToWaitlistMutation.mutate(email);
   };
 
   return (
@@ -61,17 +78,17 @@ export default function WaitlistForm() {
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             className="flex-1 h-12 text-base"
-            disabled={isSubmitting}
+            disabled={addToWaitlistMutation.isPending}
             data-testid="input-email"
           />
           <Button 
             type="submit" 
             size="lg"
             className="bg-chart-3 text-primary-foreground hover:bg-chart-3 border border-chart-3 h-12 px-8 font-semibold"
-            disabled={isSubmitting}
+            disabled={addToWaitlistMutation.isPending}
             data-testid="button-submit"
           >
-            {isSubmitting ? "Enviando..." : "Entrar na Lista"}
+            {addToWaitlistMutation.isPending ? "Enviando..." : "Entrar na Lista"}
           </Button>
         </form>
 
